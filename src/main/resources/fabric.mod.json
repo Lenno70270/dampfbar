@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "dampfbar",
+  "version": "${version}",
+  "name": "DampfBar",
+  "description": "Taste R: Zigarette, Zigarre, Vape, Pfeife oder Shisha aussuchen. Anzünden mit Animation, F halten zum Ziehen, loslassen zum Pusten. Andere Spieler mit der Mod sehen es.",
+  "authors": ["Lenno"],
+  "license": "MIT",
+  "icon": "assets/dampfbar/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.lenno.dampfbar.DampfBarClient"]
+  },
+  "mixins": ["dampfbar.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_dep}",
+    "java": ">=21"
+  }
+}

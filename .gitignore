@@ -1,0 +1,10 @@
+build/
+.gradle/
+run/
+*.class
+relay/__pycache__/
+dist/
+vorschau/
+shots262/
+options.txt
+einsetzen.ps1

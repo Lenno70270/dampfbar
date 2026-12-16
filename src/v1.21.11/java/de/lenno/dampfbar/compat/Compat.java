@@ -1,0 +1,106 @@
+package de.lenno.dampfbar.compat;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.MultiBufferSource;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import org.joml.Quaternionfc;
+
+/** The few calls that are named differently between game versions. This is 1.21.11 (still obfuscated, built with the remapping Loom). */
+public final class Compat {
+
+    private Compat() {
+    }
+
+    /** Number of the left mouse button in screen clicks (GLFW 0, SDL 1). */
+    public static final int LEFT_BUTTON = 0;
+
+    public static void rotate(PoseStack ps, Quaternionfc q) {
+        ps.mulPose(q);
+    }
+
+    public static void rotate(PoseStack ps, Axis axis, float rad) {
+        ps.mulPose(axis.rotation(rad));
+    }
+
+    public static Camera camera() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera();
+    }
+
+    public static Screen screen(Minecraft mc) {
+        return mc.screen;
+    }
+
+    public static void setScreen(Minecraft mc, Screen s) {
+        mc.setScreen(s);
+    }
+
+    public static int light(BlockAndTintGetter level, BlockPos pos) {
+        return LevelRenderer.getLightColor(level, pos);
+    }
+
+
+    /** Draws translucent quads after the water. */
+    /** Something drawn with the level each frame (hookahs, flicked stubs). */
+    public interface WorldPass {
+        void submit(PoseStack ps, SubmitNodeCollector c, net.minecraft.world.phys.Vec3 cam);
+    }
+
+    public static void collect(WorldPass pass) {
+        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> pass.submit(ctx.matrices(), ctx.commandQueue(), ctx.worldState().cameraRenderState.pos));
+    }
+
+    public static void uiSound(net.minecraft.sounds.SoundEvent e, float pitch, float volume) {
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(e, pitch, volume));
+    }
+
+    public static void hud(net.minecraft.resources.Identifier id, java.util.function.Consumer<Gfx> draw) {
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(id, (g, delta) -> draw.accept(new Gfx(g)));
+    }
+
+    public static net.minecraft.client.KeyMapping key(net.minecraft.client.KeyMapping k) {
+        return net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(k);
+    }
+
+    public static void playerLayers(java.util.function.Function<net.minecraft.client.renderer.entity.player.AvatarRenderer<?>, net.minecraft.client.renderer.entity.layers.RenderLayer<?, ?>> make) {
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) helper.register((net.minecraft.client.renderer.entity.layers.RenderLayer) make.apply(avatar));
+        });
+    }
+
+    public static void overlay(net.minecraft.world.entity.player.Player p, net.minecraft.network.chat.Component text) {
+        p.displayClientMessage(text, true);
+    }
+
+    public interface Painter {
+        void paint(net.minecraft.world.phys.Vec3 cam, org.joml.Quaternionf rot, PoseStack.Pose pose, VertexConsumer buf);
+    }
+
+    /**
+     * Draw our quads right after the translucent terrain. Drawn before it they fill the depth
+     * buffer and cut holes into water.
+     */
+    public static void afterWater(RenderType type, BooleanSupplier any, Painter painter) {
+        WorldRenderEvents.END_MAIN.register(ctx -> {
+            if (!any.getAsBoolean()) return;
+            MultiBufferSource consumers = ctx.consumers();
+            painter.paint(ctx.worldState().cameraRenderState.pos, ctx.worldState().cameraRenderState.orientation, ctx.matrices().last(), consumers.getBuffer(type));
+            if (consumers instanceof MultiBufferSource.BufferSource source) source.endBatch(type);
+        });
+    }
+
+    public static void part(SubmitNodeCollector c, ModelPart part, PoseStack ps, RenderType type, int light, int overlay, int tint) {
+        c.submitModelPart(part, ps, type, light, overlay, null, tint, null);
+    }
+}

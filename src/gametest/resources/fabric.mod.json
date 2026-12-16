@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "dampfbar-gametest",
+  "version": "1.0.0",
+  "name": "DampfBar Game Tests",
+  "description": "Automated in-game test. Development only, never shipped.",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["de.lenno.dampfbar.gametest.DampfGameTest"]
+  },
+  "depends": {
+    "dampfbar": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

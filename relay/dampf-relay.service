@@ -1,0 +1,20 @@
+[Unit]
+Description=DampfBar relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dampfrelay
+Group=dampfrelay
+WorkingDirectory=/opt/dampf-relay
+ExecStart=/usr/bin/python3 /opt/dampf-relay/relay.py --host 127.0.0.1 --port 8100
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target
